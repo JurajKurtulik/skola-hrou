@@ -11,7 +11,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { topicsForGrade, type Subject } from "./content";
+import { mathGroups, topicsForGrade, type Subject, type Topic } from "./content";
 import {
   createWorksheet,
   subjectName,
@@ -110,6 +110,10 @@ export function WorksheetBuilder({
 }: Props) {
   const grade = getGrade(options.worksheet?.grade ?? options.grade);
   const availableTopics = topicsForGrade(grade, options.subject);
+  const groups = mathGroups.map((group) => ({
+    ...group,
+    items: group.topics.flatMap((id) => availableTopics.filter((topic) => topic.id === id)),
+  })).filter((group) => group.items.length > 0);
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries(
       availableTopics.map((t) => [
@@ -324,8 +328,8 @@ export function WorksheetBuilder({
                   </button>
                   <button onClick={() => setCounts({})}>Zrušit výběr</button>
                 </div>
-                <div className="builder-topics">
-                  {availableTopics.map((t) => (
+                {(() => {
+                  const renderTopic = (t: Topic) => (
                     <div
                       className={
                         "builder-topic " + (counts[t.id] > 0 ? "chosen" : "")
@@ -371,8 +375,21 @@ export function WorksheetBuilder({
                         </label>
                       )}
                     </div>
-                  ))}
-                </div>
+                  );
+                  return (
+                    <div className="builder-topics">
+                      {groups.map((group) => (
+                        <details className="builder-topic-group" key={group.id}>
+                          <summary>
+                            {group.title} · {group.items.filter((t) => counts[t.id] > 0).length} vybráno
+                          </summary>
+                          <div className="builder-topics">{group.items.map(renderTopic)}</div>
+                        </details>
+                      ))}
+                      {availableTopics.filter((t) => !groups.some((group) => group.topics.includes(t.id))).map(renderTopic)}
+                    </div>
+                  );
+                })()}
                 <div className="builder-summary">
                   <span>
                     <strong>{selections.length}</strong> témat ·{" "}

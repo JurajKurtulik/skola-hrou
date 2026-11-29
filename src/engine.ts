@@ -1,4 +1,5 @@
 import { storyTemplates, storyText } from "./banks/math-stories-grade2";
+import { twoStepStories } from "./banks/math-two-step-stories-grade2";
 import {
   topics,
   syllables,
@@ -156,6 +157,15 @@ function lengthQuestions(): Question[][] {
 
 const generatedMath = hundredQuestions();
 generatedMath.set("length-conversion", lengthQuestions());
+generatedMath.set("twenty-crossing", [false, true].map((subtract) =>
+  Array.from({ length: 8 }, (_, index) => index + 2).flatMap((a) =>
+    Array.from({ length: a - 1 }, (_, index) => 11 - a + index).map((b) => {
+      const sum = a + b;
+      const equation = subtract ? `${sum} − ${b} = ${a}` : `${a} + ${b} = ${sum}`;
+      return q("twenty-crossing", equation.replace(/\d+$/, "?"), String(subtract ? a : sum), equation);
+    }),
+  ),
+));
 
 export function generate(topic: string, variant?: number): Question {
   if (topic === "arithmetic-chain") return arithmeticChain();
@@ -233,7 +243,33 @@ export function generate(topic: string, variant?: number): Question {
       `Pokaždé přičteme ${step}. Celá řada: ${values.join(", ")}.`,
     );
   }
-  if (topic === "story") {
+  if (topic === "story-two-step" || topic === "story-two-step-input") {
+    const [id, operation, template] = choose(twoStepStories);
+    const first = random(5, Math.random() < 0.5 ? 9 : 40);
+    const second = random(5, first <= 9 ? 9 : 40);
+    const subtotal = first + second;
+    const add = operation === "add";
+    const remaining = operation === "remaining";
+    const third = remaining ? subtotal + random(5, 100 - subtotal)
+      : random(5, add ? Math.min(20, 100 - subtotal) : subtotal - 1);
+    const result = remaining ? third - subtotal : subtotal + (add ? third : -third);
+    const firstStep = `${first} + ${second} = ${subtotal}`;
+    const secondStep = remaining ? `${third} − ${subtotal} = ${result}`
+      : `${subtotal} ${add ? "+" : "−"} ${third} = ${result}`;
+    const solution = `${firstStep}; ${secondStep}`;
+    const input = topic === "story-two-step-input";
+    return q(topic, "Vyřeš příběh ve dvou krocích.", input ? String(result) : solution,
+      `Nejdřív: ${firstStep}. Potom: ${secondStep}.`, {
+        contentKey: `${topic}:${id}`,
+        text: template.replace("{a}", String(first)).replace("{b}", String(second)).replace("{c}", String(third)),
+        ...(!input && { kind: "choice", choices: shuffle([
+          solution,
+          `${firstStep}; ${secondStep.replace(/\d+$/, String(result + 1))}`,
+          `${firstStep}; ${secondStep.replace(/\d+$/, String(result - 1))}`,
+        ]) }),
+      });
+  }
+  if (topic === "story" || topic === "story-input") {
     const template = choose(storyTemplates);
     const scale = Math.random() < 0.3 ? 10 : 1;
     const x = scale === 1 ? random(3, 12) : random(1, 5);
@@ -246,17 +282,16 @@ export function generate(topic: string, variant?: number): Question {
     return q(
       topic,
       "Vyřeš příběh.",
-      equation,
+      topic === "story" ? equation : String(result),
       `${equation}. Výsledek: ${result}.`,
       {
-        contentKey: `story:${template.id}`,
+        contentKey: `${topic}:${template.id}`,
         text: storyText(template, first, second),
-        kind: "choice",
-        choices: shuffle([
+        ...(topic === "story" && { kind: "choice", choices: shuffle([
           equation,
           `${first} ${add ? "−" : "+"} ${second} = ${add ? first - second : first + second}`,
           `${first} + 0 = ${first}`,
-        ]),
+        ]) }),
       },
     );
   }
@@ -431,6 +466,9 @@ export const bankSizes: Record<string, number> = {
   dityni: dityni.length,
   detene: detene.length,
   story: storyTemplates.length,
+  "story-input": storyTemplates.length,
+  "story-two-step": twoStepStories.length,
+  "story-two-step-input": twoStepStories.length,
 };
 
 export function makeSession(

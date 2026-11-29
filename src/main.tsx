@@ -24,7 +24,7 @@ import {
   Settings,
   CheckCircle2,
 } from "lucide-react";
-import { topics, topicsForGrade, type Question, type Subject } from "./content";
+import { mathGroups, topics, topicsForGrade, type Question, type Subject } from "./content";
 import { isCorrect, makeSession, signature, subjectTopics } from "./engine";
 import "./style.css";
 import { WorksheetBuilder, type BuilderOptions } from "./WorksheetBuilder";
@@ -260,7 +260,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
       </div>
     );
   }
-  function topicCards(subject: Subject) {
+  function topicCards(subject: Subject, group?: (typeof mathGroups)[number]) {
     if (!topicsForGrade(grade, subject).length)
       return (
         <div className="empty">
@@ -269,11 +269,23 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
           <p>Pro tento předmět v {grade}. třídě zatím nemáme cvičení.</p>
         </div>
       );
+    const groups = subject === "math" ? mathGroups.filter((item) =>
+      item.topics.some((id) => currentTopics.some((topic) => topic.id === id)),
+    ) : [];
+    const visibleTopics = group
+      ? group.topics.flatMap((id) => currentTopics.filter((topic) => topic.id === id))
+      : currentTopics.filter((topic) => topic.subject === subject &&
+          !groups.some((item) => item.topics.includes(topic.id)));
     return (
       <div className="topic-grid">
-        {currentTopics
-          .filter((t) => t.subject === subject)
-          .map((t) => (
+        {!group && groups.map((item) => (
+          <button key={item.id} className="topic-card math" onClick={() => navigate(item.id)}>
+            <span className="topic-icon">{item.icon}</span>
+            <span className="topic-info"><strong>{item.title}</strong></span>
+            <ArrowRight size={19} />
+          </button>
+        ))}
+        {visibleTopics.map((t) => (
             <button
               key={t.id}
               className={"topic-card " + subject}
@@ -513,6 +525,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
     setHistoryFilter("all");
     const nextGrade = getGrade(Number(value));
     if (nextGrade === PRESCHOOL_GRADE) setPage("home");
+    else if (mathGroups.some((group) => group.id === page)) setPage("math");
     updateProfile({ ...profile, grade: nextGrade });
   }
   function gradeSelect(id: string) {
@@ -577,7 +590,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
           {nav.map(([id, label, Icon]) => (
             <button
               key={id}
-              className={(page === id ? "active " : "") + "nav-item"}
+              className={(page === id || (id === "math" && mathGroups.some((group) => group.id === page)) ? "active " : "") + "nav-item"}
               onClick={() => navigate(id)}
             >
               <Icon size={21} />
@@ -819,6 +832,15 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                 )}
               </>
             )}
+          {!session && mathGroups.filter((group) => group.id === page).map((group) => (
+            <section key={group.id}>
+              <button className="button light" onClick={() => navigate("math")}>
+                <ChevronLeft size={17} /> Svět čísel
+              </button>
+              <h1>{group.title}</h1>
+              {topicCards("math", group)}
+            </section>
+          ))}
           {!session && page === "handwriting" && grade === 2 && (
             <HandwritingPractice
               key={`${login.profile.id}-${grade}`}
