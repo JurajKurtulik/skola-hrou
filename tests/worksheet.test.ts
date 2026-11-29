@@ -91,13 +91,14 @@ test("Adding Oliver preserves existing profiles and runs only once", () => {
   ];
   assert.equal(withOliverProfile(renamed), renamed);
 });
-test("Paper conversion removes choices and creates writing space from interactive tasks", () => {
+test("Paper conversion preserves guided story choices and creates writing space", () => {
   const w = createWorksheet("math", [
     { topic: "story", count: 2 },
     { topic: "decompose", count: 1 },
   ]);
   const paper = paperSections(w);
   assert.equal(paper[0].items[0].writingLines, 3);
+  assert.equal(paper[0].items[0].lines.length, 4);
   assert.ok(paper[1].items[0].lines[0].includes("______ + ______"));
   assert.equal(paper[0].items.length, 2);
 });

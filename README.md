@@ -11,7 +11,8 @@ Interaktivní procvičování pro předškoláky a 1.–9. třídu. Aktuální u
 - **Výlet autobusem** procvičuje počítání do šesti po nástupu a výstupu zvířátek v promíchaných kolech. Ve hře **Vyvaž váhu** děti přetahují jablka do stejně těžkých misek. Ve hře **Kdo bydlí v domečku?** hledají medvídka podle barvy i vzorku. V **Domečcích v řadě** skládají ulici podle velké obrázkové předlohy.
 - Hra **Co bylo nejdřív?** nabízí 26 příběhů se třemi obrázky a 30 příběhů s pěti obrázky. Každá karta je vlastní kreslenou ilustrací jednoho kroku. V rámci profilu v prohlížeči hra vybírá nejdřív dosud nepoužité příběhy.
 - V **Zaječí hostině** děti rozdělují mrkve podle teček na miskách a v závěru opravují popletenou svačinu. Mrkev při vložení křupne. Správné rozdělení se kontroluje zvonečkem.
-- 11 matematických a 9 jazykových okruhů pro 2. třídu.
+- 15 matematických a 9 jazykových okruhů pro 2. třídu. Sčítání a odčítání a Slovní úlohy mají vlastní nabídku v matematice a dají se rozbalit při sestavování písemky.
+- Jednokrokové a dvoukrokové slovní úlohy mají po 26 příběhových šablonách s generovanými čísly. U obou typů lze vybrat výpočet s výsledkem nebo vypočítat výsledek samostatně.
 - **Povídej a procvičuj** nabízí od 1. třídy hlasové lekce angličtiny, matematiky a češtiny. Školák si zvolí předmět a téma. GPT‑Live tvoří úlohy během rozhovoru, dává zpětnou vazbu a pokračuje do ukončení lekce nebo pětiminutového limitu.
 - Krátká cvičení po osmi úlohách a krátké i delší cvičné písemky.
 - Vlastní sestavení písemky: výběr témat, 1 až 20 příkladů z každého tématu a nejvýše 120 příkladů celkem. Krátká a delší varianta slouží jako upravitelné předvolby.

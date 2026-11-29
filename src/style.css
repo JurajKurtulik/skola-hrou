@@ -2663,3 +2663,16 @@ footer {
 .voice-topics, .voice-options { display: flex; flex-wrap: wrap; gap: 10px; }
 .voice-options { flex-direction: column; margin-bottom: 14px; }
 .voice-options input[type=password] { padding: 8px; border: 1px solid #829785; border-radius: 8px; max-width: 100%; }
+.builder-topic-group {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border, #cedbcf);
+  border-radius: 14px;
+  padding: 12px;
+}
+.builder-topic-group summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.builder-topic-group[open] summary {
+  margin-bottom: 12px;
+}

@@ -53,7 +53,7 @@ export const topics: Topic[] = [
     id: "decompose",
     subject: "math",
     grade: 2,
-    title: "Desítky a jednotky",
+    title: "Rozklad čísel",
     description: "Rozlož číslo na dvě části.",
     icon: "▦",
   },
@@ -77,10 +77,15 @@ export const topics: Topic[] = [
     id: "story",
     subject: "math",
     grade: 2,
-    title: "Slovní úlohy",
-    description: "Malé příběhy, velké přemýšlení.",
+    title: "Jeden krok · vyber výpočet",
+    description: "Vyber správný příklad i s výsledkem.",
     icon: "✎",
   },
+  ...[
+    ["story-input", "Jeden krok · napiš výsledek", "Vyřeš příběh a napiš číslo."],
+    ["story-two-step", "Dva kroky · vyber výpočet", "Vyber správný výpočet s mezivýsledkem."],
+    ["story-two-step-input", "Dva kroky · napiš výsledek", "Najdi mezivýsledek a napiš konečné číslo."],
+  ].map(([id, title, description]): Topic => ({ id, title, description, subject: "math", grade: 2, icon: "✎" })),
   {
     id: "arithmetic-chain",
     subject: "math",
@@ -97,6 +102,15 @@ export const topics: Topic[] = [
     title: "Do 100 bez přechodu přes desítku",
     description: "Přičti nebo odečti jednotky a zůstaň ve stejné desítce.",
     icon: "＋",
+    paper: { fontSize: 16, lineHeight: 32, columns: 2 },
+  },
+  {
+    id: "twenty-crossing",
+    subject: "math",
+    grade: 2,
+    title: "Do 20 s přechodem přes desítku",
+    description: "Při sčítání nebo odčítání překroč desítku.",
+    icon: "↗",
     paper: { fontSize: 16, lineHeight: 32, columns: 2 },
   },
   {
@@ -245,3 +259,10 @@ export const topicsForGrade = (
   topics.filter(
     (t) => t.grade === grade && (!subject || t.subject === subject),
   );
+
+export const mathGroups = [
+  { id: "addition-subtraction", title: "Sčítání a odčítání", icon: "±",
+    topics: ["arithmetic", "twenty-crossing", "tens", "hundred-no-crossing", "hundred-crossing", "hundred-two-digit"] },
+  { id: "word-problems", title: "Slovní úlohy", icon: "✎",
+    topics: ["story", "story-input", "story-two-step", "story-two-step-input"] },
+];

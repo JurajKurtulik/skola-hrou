@@ -12,6 +12,7 @@ import {
   categories,
 } from "../src/content";
 import { storyTemplates, storyText } from "../src/banks/math-stories-grade2";
+import { twoStepStories } from "../src/banks/math-two-step-stories-grade2";
 import { bankSizes, generate, makeSession, signature } from "../src/engine";
 import { createWorksheet, worksheetQuestions } from "../src/worksheet";
 const unique = (values: string[]) => new Set(values).size;
@@ -40,6 +41,9 @@ test("Content floors count real prompts and each sentence kind independently", (
   assert.ok(unique(categories.flatMap(([, words]) => words)) >= 100);
   assert.equal(unique(storyTemplates.map((s) => s.id)), storyTemplates.length);
   assert.ok(storyTemplates.length >= 25);
+  assert.equal(twoStepStories.length, storyTemplates.length);
+  assert.equal(unique(twoStepStories.map(([id]) => id)), twoStepStories.length);
+  assert.equal(unique(twoStepStories.map(([, , text]) => text)), twoStepStories.length);
   assert.equal(
     unique(storyTemplates.map((s) => s.text)),
     storyTemplates.length,
@@ -97,6 +101,27 @@ test("Exhausted bank repeats the oldest prompt and story templates do not repeat
   const stories = makeSession(["story"], 25);
   assert.equal(unique(stories.map(signature)), 25);
 });
+test("Two-step stories substitute three quantities and support both answer formats", () => {
+  for (const topic of ["story-two-step", "story-two-step-input"]) {
+    const questions = makeSession([topic], twoStepStories.length);
+    assert.equal(new Set(questions.map(signature)).size, twoStepStories.length);
+    for (const question of questions) {
+      const quantities = question.text!.match(/\d+/g)!.map(Number);
+      assert.equal(quantities.length, 3);
+      assert.ok(!question.text!.includes("{"));
+      const equations = [...question.explanation.matchAll(/(\d+) ([+−]) (\d+) = (\d+)/g)];
+      assert.equal(equations.length, 2);
+      for (const [, left, sign, right, result] of equations) {
+        assert.equal(Number(left) + (sign === "+" ? 1 : -1) * Number(right), Number(result));
+        assert.ok(Number(result) > 0 && Number(result) <= 100);
+      }
+      assert.ok(equations[1].slice(1, 4).includes(equations[0][4]));
+      assert.equal(question.kind, topic.endsWith("-input") ? "input" : "choice");
+      if (question.kind === "input") assert.deepEqual(question.answers, [equations[1][4]]);
+    }
+  }
+});
+
 test("All story templates substitute both quantities and use addition or valid subtraction in range", () => {
   for (const template of storyTemplates)
     for (const [a, b] of [

@@ -47,10 +47,21 @@ export function createWorksheet(
 ): Worksheet {
   const error = validateSelection(subject, selections, grade);
   if (error) throw new Error(error);
-  const generated = selections.map((s) => ({
-    topic: s.topic,
-    questions: makeSession([s.topic], s.count, recent),
-  }));
+  const storyPairs: Record<string, string> = {
+    story: "story-input", "story-input": "story",
+    "story-two-step": "story-two-step-input", "story-two-step-input": "story-two-step",
+  };
+  const selectedStories: string[] = [];
+  const generated = selections.map(({ topic, count }) => {
+    const questions = makeSession([topic], count, [...selectedStories, ...recent]);
+    const relatedTopic = storyPairs[topic];
+    if (relatedTopic) {
+      selectedStories.push(...questions.map((question) =>
+        signature(question).replace(`${topic}:`, `${relatedTopic}:`),
+      ));
+    }
+    return { topic, questions };
+  });
   const id = randomId().slice(0, 8).toUpperCase();
   return {
     id,
@@ -91,6 +102,7 @@ const instructions: Record<string, string> = {
   "hundred-no-crossing":
     "Přičti nebo odečti jednotky bez přechodu přes desítku.",
   "hundred-crossing": "Přičti nebo odečti jednotky s přechodem přes desítku.",
+  "twenty-crossing": "Sečti nebo odečti. Při počítání překroč desítku.",
   "hundred-two-digit":
     "Sečti nebo odečti dvě dvojciferná čísla. Na řádek si můžeš napsat mezivýpočet.",
   "length-conversion":
@@ -98,7 +110,10 @@ const instructions: Record<string, string> = {
   decompose: "Rozlož čísla na desítky a jednotky. Vzor: 47 = 40 + 7.",
   missing: "Doplň chybějící číslo do rámečku.",
   sequence: "Doplň chybějící číslo v každé řadě.",
-  story: "Napiš výpočet, výsledek a krátkou odpověď.",
+  story: "Zakroužkuj správný výpočet a napiš krátkou odpověď.",
+  "story-input": "Napiš výpočet, výsledek a krátkou odpověď.",
+  "story-two-step": "Zakroužkuj správnou dvojici výpočtů a napiš krátkou odpověď.",
+  "story-two-step-input": "Napiš oba kroky výpočtu a krátkou odpověď.",
   alphabet: "Seřaď slova podle české abecedy.",
   syllables: "Rozděl slova svislými čarami na slabiky. Vzor: ko|lo.",
   sentences: "Napiš O = oznamovací, T = tázací, R = rozkazovací.",
@@ -142,14 +157,13 @@ export function paperSections(w: Worksheet): PaperSection[] {
       if (q.topic === "missing") return { ...base, lines: [q.prompt] };
       if (q.topic === "sequence")
         return { ...base, lines: [q.prompt.replace("□", "______")] };
-      if (q.topic === "story") {
-        const equation = q.answers[0],
-          result = equation.split(" = ")[1];
+      if (q.topic === "story" || q.topic.startsWith("story-")) {
         return {
           ...base,
-          lines: [q.text!],
-          writingLines: 3,
-          answer: `${equation}. Výsledek: ${result}.`,
+          lines: [q.text!, ...(q.choices ?? []).map((choice, index) =>
+            `${String.fromCharCode(65 + index)}) ${choice}`)],
+          writingLines: q.topic.startsWith("story-two-step") ? 4 : 3,
+          answer: q.explanation,
         };
       }
       if (q.topic === "alphabet")
@@ -263,14 +277,13 @@ export function layoutPaper(
     for (let i = 0; i < s.items.length; i += s.columns) {
       const batch = s.items.slice(i, i + s.columns),
         colWidth = s.columns === 2 ? (width - 26) / 2 : width;
-      const wrapped = batch.map((item, j) =>
-        wrap(
-          `${i + j + 1}) ${solutions ? item.answer : item.lines.join(" ")}`,
-          colWidth,
-          fontSize,
-          measure,
-        ),
-      );
+      const wrapped = batch.map((item, j) => {
+        const lines = solutions ? [item.answer] : item.lines;
+        return lines.flatMap((line, index) => wrap(
+          index === 0 ? `${i + j + 1}) ${line}` : line,
+          colWidth, fontSize, measure,
+        ));
+      });
       const rows: PaperRow[] = Array.from(
         { length: Math.max(...wrapped.map((x) => x.length)) },
         (_, line) => ({
