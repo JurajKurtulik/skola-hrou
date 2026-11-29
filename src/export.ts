@@ -5,6 +5,7 @@ import { getGrade } from "./grades";
 import {
   layoutPaper,
   PAPER,
+  paperGridCellWidth,
   subjectName,
   type Worksheet,
   type PaperPage,
@@ -106,6 +107,15 @@ export async function exportPdf(
     let y = model.bodyTop;
     model.rows.forEach((row) => {
       row.cells.forEach((cell, c) => {
+        if (row.grid) {
+          const x = PAPER.margin + c * paperGridCellWidth;
+          p.drawRectangle({
+            x, y: PAPER.height - y - row.height, width: paperGridCellWidth,
+            height: row.height, borderWidth: 0.5, borderColor: rgb(0.65, 0.65, 0.65),
+          });
+          text(cell, x + (paperGridCellWidth - regular.widthOfTextAtSize(cell, row.size)) / 2, y + 2, row.size);
+          return;
+        }
         const x =
           PAPER.margin + (c * (PAPER.width - 2 * PAPER.margin + 26)) / 2;
         if (row.rule)
@@ -249,7 +259,9 @@ export async function exportDocx(
       ...page.rows.map(
         (row) =>
           new Paragraph({
-            tabStops: [
+            tabStops: row.grid ? row.cells.slice(1).map((_, index) => ({
+              type: TabStopType.LEFT, position: pt((index + 1) * paperGridCellWidth),
+            })) : [
               {
                 type: TabStopType.LEFT,
                 position: pt((PAPER.width - 2 * PAPER.margin + 26) / 2),
@@ -272,7 +284,7 @@ export async function exportDocx(
                       : printable(cell),
                     size: row.size * 2,
                     bold: row.bold,
-                    font: "Arial",
+                    font: row.grid ? "Courier New" : "Arial",
                   }),
                 ])
               : [new TextRun({ text: "", size: 2 })],

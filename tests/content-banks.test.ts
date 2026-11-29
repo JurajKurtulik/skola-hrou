@@ -13,9 +13,25 @@ import {
 } from "../src/content";
 import { storyTemplates, storyText } from "../src/banks/math-stories-grade2";
 import { twoStepStories } from "../src/banks/math-two-step-stories-grade2";
+import { wishSentences } from "../src/banks/czech-wishes-grade2";
+import { synonymGroups } from "../src/banks/czech-synonyms-grade2";
+import { rebuses } from "../src/banks/czech-rebuses-grade2";
+import { sentenceStories } from "../src/banks/czech-sentence-stories-grade2";
 import { bankSizes, generate, makeSession, signature } from "../src/engine";
 import { createWorksheet, worksheetQuestions } from "../src/worksheet";
 const unique = (values: string[]) => new Set(values).size;
+test("New Czech banks meet content floors and the extended sentence lesson mixes all four kinds", () => {
+  assert.ok(unique(wishSentences) >= 100);
+  assert.ok(unique(synonymGroups.map(([word]) => word)) >= 100);
+  assert.ok(unique(rebuses.map(([left, sign, right]) => left + sign + right)) >= 100);
+  assert.ok(unique(sentenceStories.map(([first]) => first)) >= 25);
+  for (const [left, sign, right, result] of rebuses) {
+    assert.equal(sign === "+" ? left + right : left.replace(right, ""), result);
+    if (sign === "−") assert.equal(left.split(right).length, 2);
+  }
+  assert.equal(new Set(makeSession(["sentences-with-wishes"], 8).map((item) => item.answers[0])).size, 4);
+  assert.ok(makeSession(["sentences"], 8).every((item) => !item.choices!.includes("Přací")));
+});
 test("Content floors count real prompts and each sentence kind independently", () => {
   for (const words of [
     syllables.map((x) => x.replaceAll("|", "")),
