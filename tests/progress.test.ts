@@ -12,7 +12,7 @@ test("Grades have isolated catalogs and cannot generate another grade's topics",
   assert.equal(grades[0], PRESCHOOL_GRADE);
   assert.equal(gradeLabel(PRESCHOOL_GRADE), "Předškolák");
   assert.equal(topicsForGrade(2, "math").length, 15);
-  assert.equal(topicsForGrade(2, "czech").length, 9);
+  assert.equal(topicsForGrade(2, "czech").length, 16);
   for (const grade of grades.filter(grade => grade !== 2)) {
     assert.equal(topicsForGrade(grade).length, 0);
     assert.ok(

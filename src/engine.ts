@@ -1,5 +1,10 @@
 import { storyTemplates, storyText } from "./banks/math-stories-grade2";
 import { twoStepStories } from "./banks/math-two-step-stories-grade2";
+import { rebuses } from "./banks/czech-rebuses-grade2";
+import { synonymGroups } from "./banks/czech-synonyms-grade2";
+import { sentenceStories } from "./banks/czech-sentence-stories-grade2";
+import { wishSentences } from "./banks/czech-wishes-grade2";
+import { makeWordSearch } from "./word-search";
 import {
   topics,
   syllables,
@@ -28,7 +33,9 @@ const pick = <T>(xs: readonly T[]) => xs[random(0, xs.length - 1)];
 export const normalize = (s: string) =>
   s.trim().replace(/\s+/g, " ").normalize("NFC");
 export const isCorrect = (q: Question, value: string) =>
-  q.answers.some((a) => normalize(a) === normalize(value));
+  q.answers.some((a) => q.topic === "rebuses-input"
+    ? normalize(a).toLocaleLowerCase("cs") === normalize(value).toLocaleLowerCase("cs")
+    : normalize(a) === normalize(value));
 const q = (
   topic: string,
   prompt: string,
@@ -156,6 +163,12 @@ function lengthQuestions(): Question[][] {
 }
 
 const generatedMath = hundredQuestions();
+const extendedSentenceGroups = [...sentenceGroups, ["Přací", wishSentences] as const];
+generatedMath.set("sentences-with-wishes", extendedSentenceGroups.map(([type, sentences]) =>
+  sentences.map((text) => q("sentences-with-wishes", "Jaký je to druh věty?", type,
+    type === "Přací" ? "Touto větou vyjadřujeme přání." : `Jde o větu druhu: ${type.toLowerCase()}.`,
+    { kind: "choice", text, choices: extendedSentenceGroups.map(([label]) => label) })),
+));
 generatedMath.set("length-conversion", lengthQuestions());
 generatedMath.set("twenty-crossing", [false, true].map((subtract) =>
   Array.from({ length: 8 }, (_, index) => index + 2).flatMap((a) =>
@@ -177,6 +190,65 @@ export function generate(topic: string, variant?: number): Question {
   }
   const choose = <T>(bank: readonly T[]): T =>
     variant === undefined ? pick(bank) : bank[variant % bank.length];
+  if (topic === "word-search") {
+    const wordSearch = makeWordSearch(shuffle);
+    const words = wordSearch.words.map(({ text }) => text).join(", ");
+    return q(topic, "Najdi šest skrytých slov.", words, `Skrytá slova: ${words}.`, {
+      kind: "word-search", wordSearch, contentKey: `${topic}:${wordSearch.letters.join("")}`,
+    });
+  }
+  if (topic === "sentence-story") {
+    const story: readonly string[] = choose(sentenceStories);
+    const shuffled = shuffle(story);
+    if (shuffled.every((text, index) => text === story[index])) {
+      shuffled.push(shuffled.shift()!);
+    }
+    const answer = shuffled.map((text) => story.indexOf(text) + 1).join(", ");
+    return q(topic, "Přiřaď větám čísla od 1 do 5.", answer,
+      story.map((text, index) => `${index + 1}. ${text}`).join(" "), {
+        kind: "sentence-numbers", tokens: shuffled,
+        contentKey: `${topic}:${story[0]}`,
+      });
+  }
+  if (topic === "rebuses" || topic === "rebuses-input") {
+    const [left, operator, right, word] = choose(rebuses);
+    const expression = `${left} ${operator} ${right}`;
+    const distractors = shuffle(rebuses.filter((entry) => entry[3] !== word))
+      .sort((a, b) => {
+        const distance = (candidate: string) =>
+          Math.abs(candidate.length - word.length) + (candidate[0] === word[0] ? 0 : 3);
+        return distance(a[3]) - distance(b[3]);
+      }).slice(0, 3).map((entry) => entry[3]);
+    return q(topic, "Vylušti slovní rébus.", word, `${expression} = ${word}.`, {
+      text: expression, contentKey: `${topic}:${expression}`,
+      ...(topic === "rebuses" && { kind: "choice", choices: shuffle([word, ...distractors]) }),
+    });
+  }
+  if (topic === "synonyms" || topic === "synonyms-odd") {
+    const group = choose(synonymGroups);
+    const [word, equivalent] = group;
+    const index = synonymGroups.indexOf(group);
+    const verb = index >= synonymGroups.findIndex(([first]) => first === "mluvit")
+      && index < synonymGroups.findIndex(([first]) => first === "divný");
+    const adjective = index >= synonymGroups.findIndex(([first]) => first === "odvážný")
+      && (!verb && index < synonymGroups.findIndex(([first]) => first === "hned"));
+    const adverb = index >= synonymGroups.findIndex(([first]) => first === "hned")
+      && index < synonymGroups.findIndex(([first]) => first === "kamarád");
+    const unrelated = verb ? ["skákat", "měřit", "péct", "montovat"]
+      : adjective ? ["pruhovaný", "dřevěný", "kulatý", "modrý"]
+      : adverb ? ["vpravo", "dole", "uvnitř", "napříč"]
+      : ["mrkev", "kladivo", "motýl", "lavice"];
+    if (topic === "synonyms") return q(topic, `Které slovo má podobný význam jako „${word}“?`,
+      equivalent, `„${word}“ a „${equivalent}“ mají stejný nebo podobný význam.`, {
+        kind: "choice", choices: shuffle([equivalent, ...shuffle(unrelated).slice(0, 3)]),
+      });
+    const odd = word === "odvážný" ? "pečlivý" : pick(unrelated);
+    return q(topic, "Které slovo k ostatním významem nepatří?", odd,
+      `Slova ${group.join(", ")} mají podobný význam. „${odd}“ mezi ně nepatří.`, {
+        contentKey: `${topic}:${word}`,
+        kind: "choice", choices: shuffle([...group, odd]),
+      });
+  }
   const a = random(0, 20),
     b = random(0, 20 - a);
   if (topic === "arithmetic" || topic === "tens") {
@@ -461,6 +533,12 @@ export const bankSizes: Record<string, number> = {
   syllables: syllables.length,
   opposites: opposites.length,
   sentences: sentenceGroups.reduce((n, [, bank]) => n + bank.length, 0),
+  "sentences-with-wishes": extendedSentenceGroups.reduce((n, [, bank]) => n + bank.length, 0),
+  "sentence-story": sentenceStories.length,
+  rebuses: rebuses.length,
+  "rebuses-input": rebuses.length,
+  synonyms: synonymGroups.length,
+  "synonyms-odd": synonymGroups.length,
   wordorder: wordSentences.length,
   capitals: capitalSentences.length,
   dityni: dityni.length,

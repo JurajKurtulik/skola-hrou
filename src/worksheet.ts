@@ -86,6 +86,7 @@ export type PaperItem = {
   lines: string[];
   answer: string;
   writingLines: number;
+  grid?: string[][];
 };
 export type PaperSection = {
   style?: import("./content").Topic["paper"];
@@ -117,6 +118,13 @@ const instructions: Record<string, string> = {
   alphabet: "Seřaď slova podle české abecedy.",
   syllables: "Rozděl slova svislými čarami na slabiky. Vzor: ko|lo.",
   sentences: "Napiš O = oznamovací, T = tázací, R = rozkazovací.",
+  "sentences-with-wishes": "Napiš O = oznamovací, T = tázací, R = rozkazovací, P = přací.",
+  rebuses: "Zakroužkuj slovo, které vznikne přidáním nebo odebráním uvedené části.",
+  "rebuses-input": "Přidej nebo odeber uvedenou část. Výsledek napiš s háčky a čárkami.",
+  "sentence-story": "Ke každé větě dopiš její pořadí od 1 do 5.",
+  synonyms: "Zakroužkuj slovo se stejným nebo podobným významem.",
+  "synonyms-odd": "Zakroužkuj slovo, které významem nepatří k ostatním.",
+  "word-search": "Najdi šest slov vodorovně, svisle nebo šikmo. Označ je a zapiš pod tabulku.",
   opposites: "Doplň slovo opačného významu.",
   categories: "Doplň nadřazené slovo, nebo jedno slovo z uvedené skupiny.",
   wordorder: "Ze slov sestav větu. Doplň velké písmeno a tečku.",
@@ -138,6 +146,23 @@ export function paperSections(w: Worksheet): PaperSection[] {
         : 1),
     items: s.questions.map((q) => {
       const base = { answer: q.answers.join(" / "), writingLines: 0 };
+      if (q.wordSearch) {
+        const { size, letters, theme, words } = q.wordSearch;
+        const coordinates = (cell: number) => `ř. ${Math.floor(cell / size) + 1}, sl. ${cell % size + 1}`;
+        return { ...base, lines: [`Téma: ${theme}`], writingLines: 2,
+          grid: Array.from({ length: size }, (_, row) => letters.slice(row * size, (row + 1) * size)),
+          answer: words.map(({ text, cells }) => `${text} (${coordinates(cells[0])} → ${coordinates(cells.at(-1)!)})`).join("; "),
+        };
+      }
+      if (q.kind === "sentence-numbers")
+        return { ...base, lines: q.tokens!.map((sentence) => `____  ${sentence}`) };
+      if (q.topic === "rebuses-input")
+        return { ...base, lines: [`${q.text} = ________________`] };
+      if (["synonyms", "synonyms-odd", "rebuses"].includes(q.topic))
+        return { ...base, lines: [
+          ...(q.topic === "synonyms-odd" ? [] : [q.text || q.prompt]),
+          q.choices!.map((choice, index) => `${String.fromCharCode(65 + index)}) ${choice}`).join("    "),
+        ] };
       if (q.kind === "input" && q.prompt.includes("?"))
         return {
           ...base,
@@ -169,12 +194,12 @@ export function paperSections(w: Worksheet): PaperSection[] {
       if (q.topic === "alphabet")
         return { ...base, lines: [q.tokens!.join(", ")], writingLines: 1 };
       if (q.topic === "syllables") return { ...base, lines: [q.text!] };
-      if (q.topic === "sentences")
+      if (q.topic === "sentences" || q.topic === "sentences-with-wishes")
         return {
           ...base,
           lines: [`______    ${q.text}`],
           answer: (
-            { Oznamovací: "O", Tázací: "T", Rozkazovací: "R" } as Record<
+            { Oznamovací: "O", Tázací: "T", Rozkazovací: "R", Přací: "P" } as Record<
               string,
               string
             >
@@ -203,11 +228,13 @@ export function paperSections(w: Worksheet): PaperSection[] {
 
 export type PaperRow = {
   cells: string[];
+  grid?: boolean;
   size: number;
   bold?: boolean;
   height: number;
   rule?: boolean;
 };
+export const paperGridCellWidth = 28;
 export type PaperPage = { rows: PaperRow[]; bodyTop: number };
 export type Measure = (text: string, size: number, bold?: boolean) => number;
 export const PAPER = {
@@ -293,6 +320,8 @@ export function layoutPaper(
         }),
       );
       if (!solutions) {
+        for (const cells of batch[0].grid ?? [])
+          rows.push({ cells, grid: true, size: 14, height: 22 });
         const writing = Math.max(...batch.map((x) => x.writingLines));
         for (let line = 0; line < writing; line++)
           rows.push({

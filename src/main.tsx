@@ -24,7 +24,8 @@ import {
   Settings,
   CheckCircle2,
 } from "lucide-react";
-import { mathGroups, topics, topicsForGrade, type Question, type Subject } from "./content";
+import { topicGroups, topics, topicsForGrade, type Question, type Subject } from "./content";
+import { SentenceNumbers, WordSearchBoard } from "./CzechGames";
 import { isCorrect, makeSession, signature, subjectTopics } from "./engine";
 import "./style.css";
 import { WorksheetBuilder, type BuilderOptions } from "./WorksheetBuilder";
@@ -260,7 +261,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
       </div>
     );
   }
-  function topicCards(subject: Subject, group?: (typeof mathGroups)[number]) {
+  function topicCards(subject: Subject, group?: (typeof topicGroups)[number]) {
     if (!topicsForGrade(grade, subject).length)
       return (
         <div className="empty">
@@ -269,9 +270,9 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
           <p>Pro tento předmět v {grade}. třídě zatím nemáme cvičení.</p>
         </div>
       );
-    const groups = subject === "math" ? mathGroups.filter((item) =>
+    const groups = topicGroups.filter((item) => item.subject === subject &&
       item.topics.some((id) => currentTopics.some((topic) => topic.id === id)),
-    ) : [];
+    );
     const visibleTopics = group
       ? group.topics.flatMap((id) => currentTopics.filter((topic) => topic.id === id))
       : currentTopics.filter((topic) => topic.subject === subject &&
@@ -279,7 +280,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
     return (
       <div className="topic-grid">
         {!group && groups.map((item) => (
-          <button key={item.id} className="topic-card math" onClick={() => navigate(item.id)}>
+          <button key={item.id} className={`topic-card ${subject}`} onClick={() => navigate(item.id)}>
             <span className="topic-icon">{item.icon}</span>
             <span className="topic-info"><strong>{item.title}</strong></span>
             <ArrowRight size={19} />
@@ -289,13 +290,13 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
             <button
               key={t.id}
               className={"topic-card " + subject}
-              onClick={() => start([t.id], t.title)}
+              onClick={() => start([t.id], t.title, false, t.id === "word-search" ? 1 : 8)}
             >
               <span className="topic-icon">{t.icon}</span>
               <span className="topic-info">
                 <strong>{t.title}</strong>
                 <small>{t.description}</small>
-                <span className="tag">8 úloh · vlastním tempem</span>
+                <span className="tag">{t.id === "word-search" ? "6 skrytých slov" : "8 úloh · vlastním tempem"}</span>
               </span>
               <ArrowRight size={19} />
             </button>
@@ -304,6 +305,10 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
     );
   }
   function renderQuestion(q: Question, value: string) {
+    if (q.kind === "word-search" && q.wordSearch)
+      return <WordSearchBoard key={q.id} puzzle={q.wordSearch} value={value} onAnswer={answer} />;
+    if (q.kind === "sentence-numbers")
+      return <SentenceNumbers key={q.id} sentences={q.tokens!} value={value} onAnswer={answer} />;
     if (q.kind === "input")
       return (
         <label className="input-label">
@@ -312,7 +317,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
             autoFocus
             key={q.id}
             className="number-input"
-            inputMode="numeric"
+            inputMode={q.topic === "rebuses-input" ? "text" : "numeric"}
             autoComplete="off"
             value={value}
             onChange={(e) => answer(e.target.value)}
@@ -525,7 +530,10 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
     setHistoryFilter("all");
     const nextGrade = getGrade(Number(value));
     if (nextGrade === PRESCHOOL_GRADE) setPage("home");
-    else if (mathGroups.some((group) => group.id === page)) setPage("math");
+    else {
+      const group = topicGroups.find((item) => item.id === page);
+      if (group) setPage(group.subject);
+    }
     updateProfile({ ...profile, grade: nextGrade });
   }
   function gradeSelect(id: string) {
@@ -590,7 +598,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
           {nav.map(([id, label, Icon]) => (
             <button
               key={id}
-              className={(page === id || (id === "math" && mathGroups.some((group) => group.id === page)) ? "active " : "") + "nav-item"}
+              className={(page === id || topicGroups.some((group) => group.subject === id && group.id === page) ? "active " : "") + "nav-item"}
               onClick={() => navigate(id)}
             >
               <Icon size={21} />
@@ -832,13 +840,13 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                 )}
               </>
             )}
-          {!session && mathGroups.filter((group) => group.id === page).map((group) => (
+          {!session && topicGroups.filter((group) => group.id === page).map((group) => (
             <section key={group.id}>
-              <button className="button light" onClick={() => navigate("math")}>
-                <ChevronLeft size={17} /> Svět čísel
+              <button className="button light" onClick={() => navigate(group.subject)}>
+                <ChevronLeft size={17} /> {group.subject === "math" ? "Svět čísel" : "Svět slov"}
               </button>
               <h1>{group.title}</h1>
-              {topicCards("math", group)}
+              {topicCards(group.subject, group)}
             </section>
           ))}
           {!session && page === "handwriting" && grade === 2 && (
@@ -1183,6 +1191,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                         (!session.test && !checked ? "check-answer" : "primary")
                       }
                       onClick={advanceExercise}
+                      disabled={!session.test && !checked && q.kind === "word-search" && value !== q.answers[0]}
                     >
                       {!session.test && !checked ? (
                         <>

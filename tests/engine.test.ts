@@ -2,6 +2,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { topics, dityni, detene, syllables } from "../src/content";
 import { generate, makeSession, isCorrect, signature } from "../src/engine";
+import { straightCells } from "../src/word-search";
+
+test("A generated word search has six traceable words in four directions and serializes into a worksheet", () => {
+  const question = generate("word-search");
+  const { words, size, letters } = question.wordSearch!;
+  assert.equal(letters.length, size * size);
+  assert.equal(new Set(words.map(({ text }) => text)).size, 6);
+  assert.equal(new Set(words.map(({ cells }) => cells[1] - cells[0])).size, 4);
+  for (const { text, cells } of words) {
+    assert.equal(cells.map((cell) => letters[cell]).join(""), text);
+    assert.deepEqual(straightCells(cells[0], cells.at(-1)!, size), cells);
+    assert.deepEqual(straightCells(cells.at(-1)!, cells[0], size), [...cells].reverse());
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(question)).wordSearch, question.wordSearch);
+});
 test("Every topic generates valid questions with correct choices and distinct sessions", () => {
   for (const topic of topics) {
     const qs = makeSession([topic.id], 8);

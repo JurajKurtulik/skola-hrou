@@ -1,10 +1,11 @@
 import { DEFAULT_GRADE, type Grade } from "./grades";
+import type { WordSearch } from "./word-search";
 export const subjects = {
   math: { title: "Matematika" },
   czech: { title: "Český jazyk" },
 } as const;
 export type Subject = keyof typeof subjects;
-export type Kind = "input" | "choice" | "order" | "syllables" | "case";
+export type Kind = "input" | "choice" | "order" | "syllables" | "case" | "word-search" | "sentence-numbers";
 export type Question = {
   contentKey?: string;
   id: string;
@@ -15,6 +16,7 @@ export type Question = {
   answers: string[];
   choices?: string[];
   tokens?: string[];
+  wordSearch?: WordSearch;
   explanation: string;
 };
 export type Topic = {
@@ -169,10 +171,20 @@ export const topics: Topic[] = [
     paper: { fontSize: 18, lineHeight: 38, itemSpacing: 12, columns: 1 },
     subject: "czech",
     grade: 2,
-    title: "Druhy vět",
+    title: "Úroveň 1 · Tři druhy vět",
     description: "Oznamujeme, ptáme se, přikazujeme.",
     icon: "?!",
   },
+  ...[
+    ["sentences-with-wishes", "Úroveň 2 · I přací věty", "Rozlišuj čtyři druhy vět.", "?!"],
+    ["rebuses", "Úroveň 1 · Vyber slovo", "Přidej nebo odeber část slova.", "±"],
+    ["rebuses-input", "Úroveň 2 · Napiš slovo", "Vylušti rébus a napiš slovo s háčky a čárkami.", "±"],
+    ["sentence-story", "Seřaď věty v příběhu", "Přiděl pěti větám čísla od 1 do 5.", "↕"],
+    ["synonyms", "Úroveň 1 · Najdi podobné slovo", "Vyber slovo se stejným nebo podobným významem.", "≈"],
+    ["synonyms-odd", "Úroveň 2 · Co sem nepatří?", "Najdi slovo s jiným významem než mají ostatní.", "≈"],
+    ["word-search", "Čtyřsměrka", "Najdi šest skrytých slov.", "▦"],
+  ].map(([id, title, description, icon]): Topic => ({ id, title, description, icon, subject: "czech", grade: 2,
+    paper: { columns: 1, fontSize: 16, lineHeight: 25 } })),
   {
     id: "opposites",
     paper: { fontSize: 18, lineHeight: 38, itemSpacing: 12, columns: 1 },
@@ -260,9 +272,15 @@ export const topicsForGrade = (
     (t) => t.grade === grade && (!subject || t.subject === subject),
   );
 
-export const mathGroups = [
-  { id: "addition-subtraction", title: "Sčítání a odčítání", icon: "±",
+export const topicGroups: { id: string; subject: Subject; title: string; icon: string; topics: string[] }[] = [
+  { id: "addition-subtraction", subject: "math", title: "Sčítání a odčítání", icon: "±",
     topics: ["arithmetic", "twenty-crossing", "tens", "hundred-no-crossing", "hundred-crossing", "hundred-two-digit"] },
-  { id: "word-problems", title: "Slovní úlohy", icon: "✎",
+  { id: "word-problems", subject: "math", title: "Slovní úlohy", icon: "✎",
     topics: ["story", "story-input", "story-two-step", "story-two-step-input"] },
+  { id: "sentence-types", subject: "czech", title: "Druhy vět", icon: "?!",
+    topics: ["sentences", "sentences-with-wishes"] },
+  { id: "word-rebuses", subject: "czech", title: "Slovní rébusy", icon: "±",
+    topics: ["rebuses", "rebuses-input"] },
+  { id: "similar-words", subject: "czech", title: "Slova stejného nebo podobného významu", icon: "≈",
+    topics: ["synonyms", "synonyms-odd"] },
 ];

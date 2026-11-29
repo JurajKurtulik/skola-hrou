@@ -11,9 +11,10 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { mathGroups, topicsForGrade, type Subject, type Topic } from "./content";
+import { topicGroups, topicsForGrade, type Subject, type Topic } from "./content";
 import {
   createWorksheet,
+  paperGridCellWidth,
   subjectName,
   validateSelection,
   worksheetQuestions,
@@ -69,13 +70,13 @@ function PaperPreview({
           {page.rows.map((row, r) => (
             <div
               key={r}
-              className={"paper-row " + (row.rule ? "paper-rule" : "")}
+              className={"paper-row " + (row.rule ? "paper-rule" : row.grid ? "paper-letter-grid" : "")}
               style={{
                 top: `${page.bodyTop + page.rows.slice(0, r).reduce((n, x) => n + x.height, 0)}pt`,
                 height: `${row.height}pt`,
                 fontSize: `${row.size}pt`,
                 fontWeight: row.bold ? 700 : 400,
-                gridTemplateColumns: `repeat(${row.cells.length || 1},1fr)`,
+                gridTemplateColumns: `repeat(${row.cells.length || 1}, ${row.grid ? `${paperGridCellWidth}pt` : "1fr"})`,
               }}
             >
               {row.cells.map((cell, c) => (
@@ -110,7 +111,7 @@ export function WorksheetBuilder({
 }: Props) {
   const grade = getGrade(options.worksheet?.grade ?? options.grade);
   const availableTopics = topicsForGrade(grade, options.subject);
-  const groups = mathGroups.map((group) => ({
+  const groups = topicGroups.map((group) => ({
     ...group,
     items: group.topics.flatMap((id) => availableTopics.filter((topic) => topic.id === id)),
   })).filter((group) => group.items.length > 0);
