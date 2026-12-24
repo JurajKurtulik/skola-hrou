@@ -12,12 +12,16 @@ import {
   X,
 } from "lucide-react";
 import { topicGroups, topicsForGrade, type Subject, type Topic } from "./content";
+import { ProductOptions } from "./ProductPractice";
+import { defaultProductSelection, productTopic, type ProductSelection } from "./multiplication";
 import {
   createWorksheet,
   paperGridCellWidth,
   subjectName,
   validateSelection,
   worksheetQuestions,
+  worksheetSelections,
+  worksheetTopicLimit,
   type PaperPage,
   type Worksheet,
   type TopicSelection,
@@ -129,6 +133,7 @@ export function WorksheetBuilder({
       ]),
     ),
   );
+  const [products, setProducts] = useState<Record<string, ProductSelection>>({});
   const [step, setStep] = useState(options.worksheet ? 3 : 1),
     [mode, setMode] = useState<"online" | "paper">("paper"),
     [worksheet, setWorksheet] = useState<Worksheet | null>(
@@ -142,7 +147,7 @@ export function WorksheetBuilder({
     requestVersion = useRef(0);
   const selections: TopicSelection[] = availableTopics
     .filter((t) => counts[t.id] > 0)
-    .map((t) => ({ topic: t.id, count: counts[t.id] }));
+    .map((t) => ({ topic: t.id, count: counts[t.id], product: products[t.id] }));
   const total = selections.reduce((n, s) => n + s.count, 0),
     selectionError = validateSelection(options.subject, selections, grade);
   useEffect(() => {
@@ -183,10 +188,7 @@ export function WorksheetBuilder({
     try {
       const selected =
         worksheet && step === 3
-          ? worksheet.sections.map((s) => ({
-              topic: s.topic,
-              count: s.questions.length,
-            }))
+          ? worksheetSelections(worksheet)
           : selections;
       const next = createWorksheet(
         options.subject,
@@ -330,10 +332,12 @@ export function WorksheetBuilder({
                   <button onClick={() => setCounts({})}>Zrušit výběr</button>
                 </div>
                 {(() => {
-                  const renderTopic = (t: Topic) => (
+                  const renderTopic = (t: Topic) => {
+                    const product = productTopic(t.id);
+                    return (
                     <div
                       className={
-                        "builder-topic " + (counts[t.id] > 0 ? "chosen" : "")
+                        "builder-topic " + (counts[t.id] > 0 ? "chosen" : "") + (product ? " builder-product-topic" : "")
                       }
                       key={t.id}
                     >
@@ -359,7 +363,7 @@ export function WorksheetBuilder({
                           <input
                             type="number"
                             min={1}
-                            max={20}
+                            max={worksheetTopicLimit(t.id, products[t.id])}
                             step={1}
                             aria-label={`Počet příkladů: ${t.title}`}
                             value={counts[t.id]}
@@ -375,8 +379,12 @@ export function WorksheetBuilder({
                           />
                         </label>
                       )}
+                      {product && counts[t.id] > 0 && <ProductOptions operation={product.operation} band={product.band}
+                        selection={products[t.id] ?? defaultProductSelection(product.band)}
+                        onChange={selection => setProducts(previous => ({ ...previous, [t.id]: selection }))} />}
                     </div>
-                  );
+                    );
+                  };
                   return (
                     <div className="builder-topics">
                       {groups.map((group) => (
@@ -561,6 +569,8 @@ export function WorksheetBuilder({
                           ]),
                         ),
                       );
+                      setProducts(Object.fromEntries(worksheetSelections(worksheet)
+                        .flatMap(({ topic, product }) => product ? [[topic, product]] : [])));
                       setStep(1);
                       setSolutions(false);
                     }}

@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { topicGroups, topics, topicsForGrade, type Question, type Subject } from "./content";
 import { SentenceNumbers, WordSearchBoard } from "./CzechGames";
+import { ProductPractice } from "./ProductPractice";
+import { productCategories, productCapacity, productTopic, type ProductSelection } from "./multiplication";
 import { isCorrect, makeSession, signature, subjectTopics } from "./engine";
 import "./style.css";
 import { WorksheetBuilder, type BuilderOptions } from "./WorksheetBuilder";
@@ -33,6 +35,7 @@ import {
   createWorksheet,
   subjectName,
   worksheetQuestions,
+  worksheetSelections,
   type Worksheet,
 } from "./worksheet";
 import {
@@ -88,6 +91,7 @@ function readData(): Data {
 type Session = {
   grade: Grade;
   worksheet?: Worksheet;
+  products?: Record<string, ProductSelection>;
   questions: Question[];
   answers: Record<string, string>;
   firstAnswers: Record<string, string>;
@@ -137,25 +141,33 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
     if (next === "progress") refresh();
     window.scrollTo(0, 0);
   }
-  function start(ids: string[], label: string, test = false, count = 8) {
+  function start(ids: string[], label: string, test = false, count = 8, products: Record<string, ProductSelection> = {}) {
     if (
       !ids.length ||
       ids.some((id) => !currentTopics.some((t) => t.id === id))
     )
       return;
-    const questions = makeSession(ids, count, profile.recent);
+    const safeCount = ids.reduce((limit, id, index) => {
+      const topic = productTopic(id);
+      return topic && products[id]
+        ? Math.min(limit, productCapacity(topic.band, products[id]) * ids.length + index)
+        : limit;
+    }, count);
+    const questions = makeSession(ids, safeCount, profile.recent, products);
     refresh();
-    beginSession(questions, label, test);
+    beginSession(questions, label, test, undefined, products);
   }
   function beginSession(
     questions: Question[],
     label: string,
     test: boolean,
     worksheet?: Worksheet,
+    products?: Record<string, ProductSelection>,
   ) {
     setSession({
       grade: getGrade(worksheet?.grade ?? grade),
       worksheet,
+      products,
       questions,
       answers: {},
       firstAnswers: {},
@@ -840,15 +852,20 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                 )}
               </>
             )}
-          {!session && topicGroups.filter((group) => group.id === page).map((group) => (
-            <section key={group.id}>
+          {topicGroups.filter((group) => group.id === page).map((group) => {
+            const product = productCategories.find(category => category.id === group.id);
+            if (session && !product) return null;
+            return <section key={group.id} hidden={!!session}>
               <button className="button light" onClick={() => navigate(group.subject)}>
                 <ChevronLeft size={17} /> {group.subject === "math" ? "Svět čísel" : "Svět slov"}
               </button>
               <h1>{group.title}</h1>
-              {topicCards(group.subject, group)}
-            </section>
-          ))}
+              {product
+                ? <ProductPractice operation={product.operation} onStart={(id, label, selection) =>
+                  start([id], label, false, Math.max(8, selection.factors.length), { [id]: selection })} />
+                : topicCards(group.subject, group)}
+            </section>;
+          })}
           {!session && page === "handwriting" && grade === 2 && (
             <HandwritingPractice
               key={`${login.profile.id}-${grade}`}
@@ -1302,6 +1319,10 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                         "Procvičování obtížnějších témat",
                         false,
                         8,
+                        session.products ?? Object.fromEntries(
+                          (session.worksheet ? worksheetSelections(session.worksheet) : [])
+                            .flatMap(({ topic, product }) => product ? [[topic, product]] : []),
+                        ),
                       )
                     }
                   >
@@ -1315,10 +1336,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                       ? startWorksheet(
                           createWorksheet(
                             session.worksheet.subject,
-                            session.worksheet.sections.map((s) => ({
-                              topic: s.topic,
-                              count: s.questions.length,
-                            })),
+                            worksheetSelections(session.worksheet),
                             profile.recent,
                             grade,
                           ),
@@ -1328,6 +1346,7 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                           session.label,
                           session.test,
                           session.questions.length,
+                          session.products,
                         )
                   }
                 >

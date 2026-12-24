@@ -1,5 +1,6 @@
 import { DEFAULT_GRADE, type Grade } from "./grades";
 import type { WordSearch } from "./word-search";
+import { operations, productCategories, productTopics } from "./multiplication";
 export const subjects = {
   math: { title: "Matematika" },
   czech: { title: "Český jazyk" },
@@ -35,6 +36,10 @@ export type Topic = {
   icon: string;
 };
 export const topics: Topic[] = [
+  ...productTopics.map(({ id, title, description }): Topic => ({
+    id, title, description, grade: 2, subject: "math", icon: "×",
+    paper: { columns: 2, fontSize: 16, lineHeight: 32, writingLineHeight: 24 },
+  })),
   {
     id: "arithmetic",
     subject: "math",
@@ -275,6 +280,10 @@ export const topicsForGrade = (
 export const topicGroups: { id: string; subject: Subject; title: string; icon: string; topics: string[] }[] = [
   { id: "addition-subtraction", subject: "math", title: "Sčítání a odčítání", icon: "±",
     topics: ["arithmetic", "twenty-crossing", "tens", "hundred-no-crossing", "hundred-crossing", "hundred-two-digit"] },
+  ...productCategories.map(({ id, operation, icon }) => ({
+    id, subject: "math" as const, title: operations[operation], icon,
+    topics: productTopics.filter(topic => topic.operation === operation).map(topic => topic.id),
+  })),
   { id: "word-problems", subject: "math", title: "Slovní úlohy", icon: "✎",
     topics: ["story", "story-input", "story-two-step", "story-two-step-input"] },
   { id: "sentence-types", subject: "czech", title: "Druhy vět", icon: "?!",
