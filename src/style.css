@@ -2676,6 +2676,59 @@ footer {
 .builder-topic-group[open] summary {
   margin-bottom: 12px;
 }
+.product-practice { margin-top: 20px; }
+.product-practice fieldset, .product-options fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0 0 24px;
+  padding: 0;
+}
+.product-practice legend, .product-options legend {
+  font: 800 17px Nunito, sans-serif;
+  margin-bottom: 10px;
+}
+.product-choice-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.product-card { min-width: 0; min-height: 92px; }
+.product-card .topic-info small { font-size: 13px; color: var(--muted); }
+.product-card[aria-pressed="true"] { border-color: #9ebfa9; background: #eaf3ea; }
+.product-card-check { display: grid; place-items: center; width: 18px; flex: 0 0 18px; color: var(--action); }
+.product-factor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.product-factor {
+  min-height: 72px;
+  padding: 10px 12px;
+  gap: 8px;
+}
+.product-factor .topic-icon {
+  min-width: 42px;
+  height: 42px;
+  padding-inline: 5px;
+  font-size: 18px;
+}
+.product-factor-range, .product-factor strong { font: 800 14px Nunito, sans-serif; }
+.product-factor .product-card-check { margin-left: auto; }
+.product-start { min-height: 44px; }
+.theme-oliver .product-card:hover { background: var(--blue-light); }
+.theme-oliver .product-card[aria-pressed="true"] { background: var(--blue-selected); border-color: var(--blue-border); }
+.theme-oliver .product-card .topic-icon { background: var(--blue-light); color: var(--action-hover); }
+.builder-product-topic { flex-wrap: wrap; }
+.builder-product-topic .product-options { flex-basis: 100%; }
+.builder-product-topic .product-options fieldset:last-child { margin-bottom: 0; }
+.builder-product-topic .product-card { padding: 12px; }
+
+@media (max-width: 460px) {
+  .product-choice-grid { gap: 8px; }
+  .product-choice-grid .product-card { min-height: 72px; padding: 12px; }
+  .product-factor-grid { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-factor { padding: 8px; gap: 6px; }
+  .product-factor .topic-icon { min-width: 36px; height: 36px; padding-inline: 3px; }
+  .product-factor-range, .product-factor strong { font-size: 13px; }
+}
 
 .word-search { width: min(100%, 440px); margin-inline: auto; }
 .word-search-grid { display: grid; border: 1px solid #a6b9a7; border-radius: 12px; overflow: hidden; touch-action: none; user-select: none; }

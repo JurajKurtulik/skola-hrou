@@ -5,6 +5,7 @@ import { synonymGroups } from "./banks/czech-synonyms-grade2";
 import { sentenceStories } from "./banks/czech-sentence-stories-grade2";
 import { wishSentences } from "./banks/czech-wishes-grade2";
 import { makeWordSearch } from "./word-search";
+import { defaultProductSelection, productQuestionGroups, productTopic, productTopics, type ProductSelection } from "./multiplication";
 import {
   topics,
   syllables,
@@ -163,6 +164,7 @@ function lengthQuestions(): Question[][] {
 }
 
 const generatedMath = hundredQuestions();
+for (const topic of productTopics) generatedMath.set(topic.id, productQuestionGroups(topic, defaultProductSelection(topic.band)));
 const extendedSentenceGroups = [...sentenceGroups, ["Přací", wishSentences] as const];
 generatedMath.set("sentences-with-wishes", extendedSentenceGroups.map(([type, sentences]) =>
   sentences.map((text) => q("sentences-with-wishes", "Jaký je to druh věty?", type,
@@ -553,6 +555,7 @@ export function makeSession(
   topicIds: string[],
   count: number,
   recent: string[] = [],
+  productSelections: Record<string, ProductSelection> = {},
 ): Question[] {
   const output: Question[] = [],
     used = new Set<string>();
@@ -564,8 +567,25 @@ export function makeSession(
   for (let i = 0; i < count; i++) {
     const topic = topicIds[i % topicIds.length];
     const groups = generatedMath.get(topic);
+    const product = productTopic(topic);
     if (groups && !mathCandidates.has(topic)) {
-      const shuffled = shuffle(groups).map(shuffle);
+      let shuffled: Question[][];
+      if (product) {
+        const settings = productSelections[topic] ?? defaultProductSelection(product.band);
+        const banks = productQuestionGroups(product, settings).map(bank => shuffle(bank).sort(
+          (a, b) => (recentPositions.get(signature(b)) ?? Infinity) - (recentPositions.get(signature(a)) ?? Infinity),
+        ));
+        if (settings.format === "mixed") {
+          // One question per selected factor before returning to the same factor.
+          shuffled = shuffle(settings.factors.map((_, index) => {
+            const result = banks[index * 2];
+            const missing = banks[index * 2 + 1];
+            const first = index % 2 ? missing : result;
+            const second = index % 2 ? result : missing;
+            return first.flatMap((question, item) => [question, second[item]]);
+          }));
+        } else shuffled = shuffle(banks);
+      } else shuffled = shuffle(groups).map(shuffle);
       // One candidate from each group per round gives a mix of operations or conversion directions.
       mathCandidates.set(
         topic,
@@ -586,7 +606,7 @@ export function makeSession(
         );
       let item = candidates.find((candidate) => {
         const key = signature(candidate);
-        return !used.has(key) && !recentPositions.has(key);
+        return !used.has(key) && (product || !recentPositions.has(key));
       });
       if (!item) {
         let oldest = -1;

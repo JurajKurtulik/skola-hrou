@@ -7,6 +7,7 @@ import {
   createWorksheet,
   validateSelection,
   worksheetQuestions,
+  worksheetTopicLimit,
   paperSections,
   PAPER,
   type Worksheet,
@@ -151,7 +152,7 @@ test("Every topic paginates at maximum supported count without clipping or missi
       const chosen = ids.slice(offset, offset + 6);
       const w = createWorksheet(
         subject,
-        chosen.map((t) => ({ topic: t.id, count: 20 })),
+        chosen.map((t) => ({ topic: t.id, count: worksheetTopicLimit(t.id) })),
       );
       for (const solutions of [false, true]) {
         const { pages } = await prepareLayout(w, solutions, await fonts);

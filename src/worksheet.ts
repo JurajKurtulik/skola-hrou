@@ -2,16 +2,24 @@ import { subjects, topics, type Question, type Subject } from "./content";
 import { makeSession, signature } from "./engine";
 import { DEFAULT_GRADE, type Grade } from "./grades";
 import { randomId } from "./random-id";
+import { defaultProductSelection, productCapacity, productFactors, productFormats, productTopic, type ProductSelection } from "./multiplication";
 
-export type TopicSelection = { topic: string; count: number };
+export type TopicSelection = { topic: string; count: number; product?: ProductSelection };
 export type Worksheet = {
   grade?: Grade;
   id: string;
   subject: Subject;
   createdAt: string;
-  sections: { topic: string; questions: Question[] }[];
+  sections: { topic: string; questions: Question[]; product?: ProductSelection }[];
 };
+export const worksheetSelections = (w: Worksheet): TopicSelection[] =>
+  w.sections.map(({ topic, questions, product }) => ({ topic, count: questions.length, product }));
 export const subjectName = (subject: Subject) => subjects[subject].title;
+export function worksheetTopicLimit(topic: string, selection?: ProductSelection) {
+  const definition = productTopic(topic);
+  return definition ? Math.min(20, productCapacity(definition.band, selection ?? defaultProductSelection(definition.band))) : 20;
+}
+
 export function validateSelection(
   subject: Subject,
   selections: TopicSelection[],
@@ -37,6 +45,17 @@ export function validateSelection(
     return "U každého tématu zvol 1 až 20 příkladů.";
   if (selections.reduce((n, s) => n + s.count, 0) > 120)
     return "Jedna písemka může obsahovat nejvýše 120 příkladů.";
+  for (const { topic, count, product } of selections) {
+    const definition = productTopic(topic);
+    if (product && (!definition || !Object.hasOwn(productFormats, product.format) ||
+        !product.factors.length || new Set(product.factors).size !== product.factors.length ||
+        product.factors.some(factor => !productFactors(definition.band).includes(factor))))
+      return "Pro násobení a dělení vyber alespoň jedno číslo a typ zadání.";
+    if (!definition) continue;
+    const capacity = worksheetTopicLimit(topic, product);
+    if (count > capacity)
+      return `Pro okruh „${definition.title}“ je v tomto výběru nejvýše ${capacity} různých příkladů.`;
+  }
   return null;
 }
 export function createWorksheet(
@@ -52,15 +71,15 @@ export function createWorksheet(
     "story-two-step": "story-two-step-input", "story-two-step-input": "story-two-step",
   };
   const selectedStories: string[] = [];
-  const generated = selections.map(({ topic, count }) => {
-    const questions = makeSession([topic], count, [...selectedStories, ...recent]);
+  const generated = selections.map(({ topic, count, product }) => {
+    const questions = makeSession([topic], count, [...selectedStories, ...recent], product ? { [topic]: product } : {});
     const relatedTopic = storyPairs[topic];
     if (relatedTopic) {
       selectedStories.push(...questions.map((question) =>
         signature(question).replace(`${topic}:`, `${relatedTopic}:`),
       ));
     }
-    return { topic, questions };
+    return { topic, questions, ...(product && { product: { ...product, factors: [...product.factors] } }) };
   });
   const id = randomId().slice(0, 8).toUpperCase();
   return {
@@ -136,7 +155,7 @@ export function paperSections(w: Worksheet): PaperSection[] {
   return w.sections.map((s) => ({
     title: topics.find((t) => t.id === s.topic)!.title,
     style: topics.find((t) => t.id === s.topic)!.paper,
-    instruction: instructions[s.topic] || "Vyřeš následující úlohy.",
+    instruction: productTopic(s.topic) ? "Do mezery dopiš chybějící číslo." : instructions[s.topic] || "Vyřeš následující úlohy.",
     columns:
       topics.find((t) => t.id === s.topic)!.paper?.columns ??
       (["arithmetic", "tens", "decompose", "missing", "opposites"].includes(
@@ -168,10 +187,10 @@ export function paperSections(w: Worksheet): PaperSection[] {
           ...base,
           lines: [q.prompt.replace("?", "________")],
           writingLines: Number(
-            q.topic === "arithmetic-chain" || q.topic === "hundred-two-digit",
+            q.topic === "arithmetic-chain" || q.topic === "hundred-two-digit" || productTopic(q.topic)?.band === "split",
           ),
           answer:
-            q.topic === "length-conversion"
+            q.topic === "length-conversion" || productTopic(q.topic)
               ? q.prompt.replace("?", base.answer)
               : base.answer,
         };
