@@ -30,6 +30,7 @@ import { ProductPractice } from "./ProductPractice";
 import { productCategories, productCapacity, productTopic, type ProductSelection } from "./multiplication";
 import { isCorrect, makeSession, signature, subjectTopics } from "./engine";
 import "./style.css";
+import { TabletExercise, TabletPanel, useTabletLayout } from "./TabletExercise";
 import { WorksheetBuilder, type BuilderOptions } from "./WorksheetBuilder";
 import {
   createWorksheet,
@@ -113,7 +114,10 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
   const [builder, setBuilder] = useState<BuilderOptions | null>(null),
     [lastWorksheet, setLastWorksheet] = useState<Worksheet | null>(null);
   const [handwritingDirty, setHandwritingDirty] = useState(false);
-  const hasUnfinished = Boolean(session && !session.done) || handwritingDirty;
+  const tablet = useTabletLayout();
+  const active = session && !session.done ? session : null;
+  const compact = tablet && (active !== null || (!session && productCategories.some(c => c.id === page)));
+  const hasUnfinished = active !== null || handwritingDirty;
   const isOliver = login.profile.id === "oliver";
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("theme-oliver", isOliver);
@@ -591,74 +595,104 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
   ] as const).filter(([id]) => id === "voice"
     ? !isPreschool && import.meta.env.VITE_VOICE_PILOT === "true"
     : !isPreschool || id === "home" || id === "progress" || id === "tests");
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <button className="brand" onClick={() => navigate("home")}>
-          <span className="brand-icon">
-            <Leaf size={24} />
-          </span>
-          <span>
-            škola
-            <span className="brand-second">
-              hrou<span className="brand-dot">.</span>
-            </span>
-          </span>
+  const dots = active && (
+    <div className="question-dots" aria-label="Přejít na úlohu">
+      {active.questions.map((item, i) => (
+        <button
+          key={item.id}
+          aria-label={`Úloha ${i + 1}`}
+          aria-current={active.index === i ? "step" : undefined}
+          className={
+            (active.index === i ? "current " : "") +
+            (active.answers[item.id] ? "answered" : "")
+          }
+          onClick={() => setSession({ ...active, index: i })}
+        >
+          {i + 1}
         </button>
-        <span className="workspace-label">MALÍ OBJEVITELÉ</span>
-        <nav>
-          {nav.map(([id, label, Icon]) => (
-            <button
-              key={id}
-              className={(page === id || topicGroups.some((group) => group.subject === id && group.id === page) ? "active " : "") + "nav-item"}
-              onClick={() => navigate(id)}
-            >
-              <Icon size={21} />
-              {label}
-              {page === id && <span className="nav-dot" />}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="class-badge">
-            <div>
-              {gradeSelect("sidebar-grade")}
-              <small>Každý den o kousek dál</small>
-            </div>
-          </div>
-          <button className="settings-link" onClick={() => setSettings(true)}>
-            <Settings size={17} /> Profily a nastavení
+      ))}
+    </div>
+  );
+  const sidebar = (
+    <aside className="sidebar">
+      <button className="brand" onClick={() => navigate("home")}>
+        <span className="brand-icon">
+          <Leaf size={24} />
+        </span>
+        <span>
+          škola
+          <span className="brand-second">
+            hrou<span className="brand-dot">.</span>
+          </span>
+        </span>
+      </button>
+      <span className="workspace-label">MALÍ OBJEVITELÉ</span>
+      <nav>
+        {nav.map(([id, label, Icon]) => (
+          <button
+            key={id}
+            className={(page === id || topicGroups.some((group) => group.subject === id && group.id === page) ? "active " : "") + "nav-item"}
+            onClick={() => navigate(id)}
+          >
+            <Icon size={21} />
+            {label}
+            {page === id && <span className="nav-dot" />}
           </button>
-          <p>Vytvořeno pro radost z učení ♡</p>
+        ))}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="class-badge">
+          <div>
+            {gradeSelect("sidebar-grade")}
+            <small>Každý den o kousek dál</small>
+          </div>
         </div>
-      </aside>
+        <button className="settings-link" onClick={() => setSettings(true)}>
+          <Settings size={17} /> Profily a nastavení
+        </button>
+        <p>Vytvořeno pro radost z učení ♡</p>
+      </div>
+    </aside>
+  );
+  return (
+    <div className={compact ? "app-shell tablet-shell" : "app-shell"}>
+      {!compact && sidebar}
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumb">
-            Naše škola <ChevronRight size={14} />
-            <strong>
-              {session
-                ? "Cvičení"
-                : page === "handwriting"
-                  ? "Přepis vět"
-                  : nav.find((n) => n[0] === page)?.[1]}
-            </strong>
-          </div>
-          <div className="topbar-right">
-            <div className="mobile-grade">{gradeSelect("mobile-grade")}</div>
-            <span className="star-count">
-              <Star size={17} fill="currentColor" /> {totalCorrect}{" "}
-              <span>objevů</span>
-            </span>
-            <button
-              className="profile-button"
-              onClick={() => setSettings(true)}
-            >
-              <span>{profile.avatar}</span>
-              <span>{profile.name}</span>
-              <ChevronRight size={15} />
-            </button>
-          </div>
+          {compact ? <>
+            <TabletPanel>{sidebar}</TabletPanel>
+            {active && <button className="button light" onClick={() => navigate(page)}>
+              <ChevronLeft size={18} /> Zpět na výběr
+            </button>}
+            <strong>{active ? (active.test ? "Cvičná písemka" : active.label) : "Matematika"}</strong>
+            {active && <TabletPanel count={`${active.index + 1} / ${active.questions.length}`}>{dots}</TabletPanel>}
+          </> : <>
+            <div className="breadcrumb">
+              Naše škola <ChevronRight size={14} />
+              <strong>
+                {session
+                  ? "Cvičení"
+                  : page === "handwriting"
+                    ? "Přepis vět"
+                    : nav.find((n) => n[0] === page)?.[1]}
+              </strong>
+            </div>
+            <div className="topbar-right">
+              <div className="mobile-grade">{gradeSelect("mobile-grade")}</div>
+              <span className="star-count">
+                <Star size={17} fill="currentColor" /> {totalCorrect}{" "}
+                <span>objevů</span>
+              </span>
+              <button
+                className="profile-button"
+                onClick={() => setSettings(true)}
+              >
+                <span>{profile.avatar}</span>
+                <span>{profile.name}</span>
+                <ChevronRight size={15} />
+              </button>
+            </div>
+          </>}
         </header>
         <main>
           {storageError && (
@@ -1143,6 +1177,77 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
               const q = session.questions[session.index],
                 value = session.answers[q.id] || "",
                 checked = session.checked[q.id];
+              const feedback = checked && !session.test && (
+                <div
+                  role="status"
+                  className={"feedback " + (correct(q) ? "good" : "bad")}
+                >
+                  <strong>
+                    {correct(q)
+                      ? "Výborně, to se povedlo!"
+                      : "Pojďme na to společně."}
+                  </strong>
+                  <p>{q.explanation}</p>
+                  {!correct(q) && (
+                    <p>
+                      Správná odpověď: <strong>{q.answers[0]}</strong>
+                    </p>
+                  )}
+                </div>
+              );
+              const previous = (
+                <button
+                  className="button light"
+                  disabled={session.index === 0}
+                  onClick={() =>
+                    setSession({ ...session, index: session.index - 1 })
+                  }
+                >
+                  <ChevronLeft size={16} /> Předchozí
+                </button>
+              );
+              const action = (
+                <button
+                  className={
+                    "button " +
+                    (!session.test && !checked ? "check-answer" : "primary")
+                  }
+                  onClick={advanceExercise}
+                  disabled={!session.test && !checked && q.kind === "word-search" && value !== q.answers[0]}
+                >
+                  {!session.test && !checked ? (
+                    <>
+                      Zkontrolovat <Check size={16} />
+                    </>
+                  ) : session.index < session.questions.length - 1 ? (
+                    <>
+                      Další úloha <ArrowRight size={17} />
+                    </>
+                  ) : (
+                    <>
+                      Vyhodnotit <Sparkles size={17} />
+                    </>
+                  )}
+                </button>
+              );
+              const progress = (
+                <div className="progress-track">
+                  <span
+                    style={{
+                      width: `${((session.index + 1) / session.questions.length) * 100}%`,
+                    }}
+                  />
+                </div>
+              );
+              const title = topics.find((t) => t.id === q.topic)?.title;
+              if (tablet) return (
+                <section className="exercise">
+                  {progress}
+                  <TabletExercise question={q} topic={session.test || title !== session.label ? title : undefined}
+                    value={value} answer={answer} advance={advanceExercise}
+                    control={renderQuestion(q, value)} feedback={feedback} previous={previous} action={action} />
+                </section>
+              );
               return (
                 <section className="exercise">
                   <button className="back-link" onClick={() => navigate(page)}>
@@ -1157,90 +1262,21 @@ function App({ login, logout }: { login: Login; logout: () => void }) {
                     </span>
                   </div>
                   <h2>{session.label}</h2>
-                  <div className="progress-track">
-                    <span
-                      style={{
-                        width: `${((session.index + 1) / session.questions.length) * 100}%`,
-                      }}
-                    />
-                  </div>
+                  {progress}
                   <div className="question-card" key={q.id}>
-                    <span className="tag">
-                      {topics.find((t) => t.id === q.topic)?.title}
-                    </span>
+                    <span className="tag">{title}</span>
                     <h1 className="question-prompt">{q.prompt}</h1>
                     {q.text && q.kind !== "syllables" && (
                       <p className="question-text">{q.text}</p>
                     )}
                     {renderQuestion(q, value)}
-                    {checked && !session.test && (
-                      <div
-                        role="status"
-                        className={"feedback " + (correct(q) ? "good" : "bad")}
-                      >
-                        <strong>
-                          {correct(q)
-                            ? "Výborně, to se povedlo!"
-                            : "Pojďme na to společně."}
-                        </strong>
-                        <p>{q.explanation}</p>
-                        {!correct(q) && (
-                          <p>
-                            Správná odpověď: <strong>{q.answers[0]}</strong>
-                          </p>
-                        )}
-                      </div>
-                    )}
+                    {feedback}
                   </div>
                   <div className="exercise-actions">
-                    <button
-                      className="button light"
-                      disabled={session.index === 0}
-                      onClick={() =>
-                        setSession({ ...session, index: session.index - 1 })
-                      }
-                    >
-                      <ChevronLeft size={16} /> Předchozí
-                    </button>
-                    <button
-                      className={
-                        "button " +
-                        (!session.test && !checked ? "check-answer" : "primary")
-                      }
-                      onClick={advanceExercise}
-                      disabled={!session.test && !checked && q.kind === "word-search" && value !== q.answers[0]}
-                    >
-                      {!session.test && !checked ? (
-                        <>
-                          Zkontrolovat <Check size={16} />
-                        </>
-                      ) : session.index < session.questions.length - 1 ? (
-                        <>
-                          Další úloha <ArrowRight size={17} />
-                        </>
-                      ) : (
-                        <>
-                          Vyhodnotit <Sparkles size={17} />
-                        </>
-                      )}
-                    </button>
+                    {previous}
+                    {action}
                   </div>
-                  <div className="question-dots" aria-label="Přejít na úlohu">
-                    {session.questions.map((item, i) => (
-                      <button
-                        key={item.id}
-                        aria-label={`Úloha ${i + 1}`}
-                        aria-current={session.index === i ? "step" : undefined}
-                        className={
-                          (session.index === i ? "current " : "") +
-                          (session.answers[item.id] ? "answered" : "")
-                        }
-                        onClick={() => setSession({ ...session, index: i })}
-                      >
-                        {i + 1}
-                      </button>
-                    ))}
-                  </div>
+                  {dots}
                   <p className="hint">
                     {session.test
                       ? "Všechna řešení uvidíš po vyhodnocení. Nemusíš nikam spěchat."
