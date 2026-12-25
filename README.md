@@ -26,6 +26,12 @@ Interaktivní procvičování pro předškoláky a 1.–9. třídu. Aktuální u
 - Samostatné profily Terezka, Nelinka, Oliver a Sárinka. Oliver má vlastní uvítání a jezevce s batohem. Sárinka má jako výchozí volbu Předškolák. Historie zachovává výsledek před nápovědou i po opravě.
 - Responzivní rozhraní pro počítač a mobil/tablet, ovládání klávesnicí.
 
+### Procvičování na tabletu
+
+Při výběru násobilky nebo dělení, v otevřeném cvičení a v online písemce se na dotykovém tabletu postranní panel schová pod **Menu**. Klepnutím na počítadlo vpravo nahoře otevřete seznam úloh. Otočení tabletu zachová rozepsanou odpověď i stav kontroly.
+
+Čísla lze zadávat rovnou velkými tlačítky vedle příkladu nebo pod ním. **Smazat** vyčistí odpověď, šipka s křížkem odebere poslední číslici. K dispozici je také **Systémová klávesnice**. Na fyzické klávesnici fungují číslice, Backspace, Delete a Enter. Slovní rébusy používají běžnou klávesnici s diakritikou. V písemce se řešení ukáže až po vyhodnocení.
+
 Každé dítě se přihlašuje ke svému profilu. Hotové výsledky se uloží nejdřív do prohlížeče a potom se synchronizují přes Azure Function do Azure SQL. Když databáze čeká na probuzení, dítě může po přihlášení hned cvičit a synchronizace se opakuje na pozadí. Po prvním přihlášení se z tohoto prohlížeče přenese i historie odpovídající původnímu profilu. Rozpracované cvičení se po obnovení stránky neobnoví.
 
 ## Jak připravit písemku
@@ -48,6 +54,12 @@ npm run build
 ```
 
 Místní adresa je `http://localhost:5173/`. Produkční výstup je ve složce `dist`. Použitý základ: React 19, TypeScript, Vite a Lucide. Fonty Nunito a DM Sans se načítají z Google Fonts; bez připojení se použijí systémová písma.
+
+### Kontrola rozložení
+
+Po `npm run build` lze spustit samostatné prohlížečové testy. Poprvé nainstalujte prohlížeče příkazem `npx playwright install chromium webkit`. Poté spusťte `npm run test:tablet`. Pro místní Google Chrome místo dodaného Chromia lze nastavit proměnnou `CHROME_CHANNEL=chrome`.
+
+Testy otevírají místní sestavení v izolovaném profilu bez přístupu k účtům dětí. Ověřují oba směry zobrazení, menu, číselnou klávesnici, první pokus a opravu, písemku, vybrané české úlohy a původní ovládání na počítači i mobilu. Před vydáním na skutečném iPadu v Safari ověřte také chování systémové klávesnice při psaní rébusu, připojení externí klávesnice a VoiceOver.
 
 ## Ročníky a historie
 
